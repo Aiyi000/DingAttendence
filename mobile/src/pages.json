@@ -1,0 +1,54 @@
+{
+	"pages": [ // pages 数组中第一项表示应用启动页
+		{
+			"path": "pages/login/index",
+			"style": {
+				"navigationBarTitleText": "考勤审批"
+			}
+		},
+		{
+			"path": "pages/my/index",
+			"style": {
+				"navigationBarTitleText": "我的申请",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
+			"path": "pages/apply/index",
+			"style": {
+				"navigationBarTitleText": "新建申请"
+			}
+		},
+		{
+			"path": "pages/schedule/index",
+			"style": {
+				"navigationBarTitleText": "部门排班"
+			}
+		},
+		{
+			"path": "pages/pending/index",
+			"style": {
+				"navigationBarTitleText": "待我审批",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
+			"path": "pages/detail/index",
+			"style": {
+				"navigationBarTitleText": "审批详情"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "考勤审批",
+		"navigationBarBackgroundColor": "#0f766e",
+		"backgroundColor": "#f1f5f9"
+	},
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+		}
+	}
+}

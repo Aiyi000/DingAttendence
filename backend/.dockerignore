@@ -1,0 +1,7 @@
+# Docker 构建时排除的目录（不进构建上下文）
+target/
+data/
+logs/
+*.log
+.idea/
+*.iml

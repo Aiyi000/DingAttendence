@@ -1,0 +1,72 @@
+{
+  "flowCode": "marriage-approval",
+  "flowName": "婚假审批",
+  "nodeList": [
+    {
+      "coordinate": "100,80",
+      "nodeCode": "start",
+      "nodeName": "提交申请",
+      "nodeType": 0,
+      "skipList": [
+        {
+          "nextNodeCode": "dept",
+          "nowNodeCode": "start",
+          "skipName": "提交",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "coordinate": "100,200",
+      "nodeCode": "dept",
+      "nodeName": "部门负责人审批",
+      "nodeType": 1,
+      "permissionFlag": "${deptManager}",
+      "skipList": [
+        {
+          "nextNodeCode": "hr",
+          "nowNodeCode": "dept",
+          "skipName": "通过",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "coordinate": "100,320",
+      "nodeCode": "hr",
+      "nodeName": "人事审批",
+      "nodeType": 1,
+      "permissionFlag": "role:HR",
+      "skipList": [
+        {
+          "nextNodeCode": "admin",
+          "nowNodeCode": "hr",
+          "skipName": "通过",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "coordinate": "100,440",
+      "nodeCode": "admin",
+      "nodeName": "管理员审批",
+      "nodeType": 1,
+      "permissionFlag": "role:ADMIN",
+      "skipList": [
+        {
+          "nextNodeCode": "end",
+          "nowNodeCode": "admin",
+          "skipName": "通过",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "coordinate": "100,560",
+      "nodeCode": "end",
+      "nodeName": "结束",
+      "nodeType": 2,
+      "skipList": []
+    }
+  ]
+}

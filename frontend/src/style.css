@@ -1,0 +1,19 @@
+/* 全局样式（干净的最小样式，页面样式主要在 App.vue） */
+* { box-sizing: border-box; }
+
+/* 主题：与 Space 预览对齐的青色（2026-12-06）。--el-color-primary* 覆盖 Element Plus 主色，
+   使 el-button / el-tag / el-pagination 等组件也走青色。 */
+:root {
+  --accent: #0f766e;
+  --accent-soft: #e6f4f1;
+  --page-bg: #f4f6f8;
+  --el-color-primary: #0f766e;
+  --el-color-primary-light-3: #4d9c94;
+  --el-color-primary-light-5: #80b8b1;
+  --el-color-primary-light-7: #b3d5d0;
+  --el-color-primary-light-8: #cce6e2;
+  --el-color-primary-light-9: #e6f4f1;
+  --el-color-primary-dark-2: #0c5f59;
+}
+
+body { background: var(--page-bg); }

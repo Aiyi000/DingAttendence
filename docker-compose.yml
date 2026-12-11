@@ -1,0 +1,85 @@
+# 排班考勤管理系统 - Docker Compose 一键部署
+# 用法（在项目根目录，即本文件所在目录）：
+#   docker compose up -d --build
+#   docker compose logs -f backend   # 看后端启动日志
+#   docker compose down              # 停掉（数据卷 mysql-data 默认保留）
+#   docker compose down -v           # 停掉并删数据卷（数据库会清空，慎用）
+#
+# 访问：http://<服务器地址>/ ，演示账号 admin / admin123（正式使用前务必改密码）
+# 数据库密码：默认 attendance123；改密码只改一处——启动前在项目根目录建 .env 文件：
+#   DB_ROOT_PASSWORD=你的密码
+#   （backend 与 db 用的就是同一个变量；不要把真实密码写进本文件提交进仓库）
+#
+# 服务说明：
+#   db       MySQL 8.0：建库 attendance（后端启动时自动执行 schema.sql 建表，
+#            全部 IF NOT EXISTS）；数据存在 mysql-data 卷里，容器删了数据还在
+#   backend  Spring Boot 后端：镜像由 backend/Dockerfile 多阶段构建
+#            （Maven 打包 → JRE 运行）；通过环境变量连 db 服务的 MySQL
+#   frontend 前端构建：node:24 容器里 npm install && npm run build，
+#            产物写进 frontend-dist 卷，构建完即退出（不是常驻服务）
+#   web      Nginx：挂 frontend-dist 卷做静态托管 + /api/ 反代到 backend:8080
+#            （配置见 deploy/docker/nginx.conf；与 deploy/nginx/nginx.conf
+#            的区别是 root 与反代地址改成了容器内的路径/服务名）
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-attendance123}
+      MYSQL_DATABASE: attendance
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-attendance123}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # 覆盖 application.properties 的 MySQL 连接（Spring Boot 环境变量绑定）
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/attendance?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_ROOT_PASSWORD:-attendance123}
+      # 钉钉保持演示模式（不调真实接口）；有真实应用时再按 README 配置 AppKey/AppSecret
+      DINGTALK_MOCK_MODE: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      # 后端 Logback 日志落到宿主机 backend/logs/，与本地运行一致
+      - ./backend/logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - frontend-dist:/app/dist
+    # 构建完即退出；web 服务等它成功结束后再启动
+    command: sh -c "npm install && npm run build"
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - frontend-dist:/usr/share/nginx/html:ro
+      - ./deploy/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_completed_successfully
+
+volumes:
+  mysql-data:
+  frontend-dist:

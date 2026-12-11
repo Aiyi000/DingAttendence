@@ -1,0 +1,57 @@
+{
+  "flowCode": "trip-approval",
+  "flowName": "出差审批",
+  "nodeList": [
+    {
+      "nodeType": 0,
+      "nodeCode": "start",
+      "nodeName": "提交申请",
+      "coordinate": "100,80",
+      "skipList": [
+        {
+          "nowNodeCode": "start",
+          "nextNodeCode": "dept",
+          "skipName": "提交",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "nodeType": 1,
+      "nodeCode": "dept",
+      "nodeName": "部门负责人审批",
+      "permissionFlag": "${deptManager}",
+      "coordinate": "100,200",
+      "skipList": [
+        {
+          "nowNodeCode": "dept",
+          "nextNodeCode": "hr",
+          "skipName": "通过",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "nodeType": 1,
+      "nodeCode": "hr",
+      "nodeName": "人事审批",
+      "permissionFlag": "role:HR",
+      "coordinate": "100,320",
+      "skipList": [
+        {
+          "nowNodeCode": "hr",
+          "nextNodeCode": "end",
+          "skipName": "通过",
+          "skipType": "PASS"
+        }
+      ]
+    },
+    {
+      "nodeType": 2,
+      "nodeCode": "end",
+      "nodeName": "结束",
+      "coordinate": "100,440",
+      "skipList": []
+    }
+  ]
+}
