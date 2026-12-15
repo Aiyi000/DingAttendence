@@ -203,7 +203,9 @@ CREATE TABLE IF NOT EXISTS approvals (
     punch_time TIME NULL,
     created_at DATETIME NULL,
     updated_at DATETIME NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    KEY idx_approvals_applicant (applicant_id, id),
+    KEY idx_approvals_flow_instance (flow_instance_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS operation_logs (
@@ -219,7 +221,10 @@ CREATE TABLE IF NOT EXISTS operation_logs (
     department VARCHAR(64) NULL,
     ip_address VARCHAR(64) NULL,
     created_at DATETIME NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    KEY idx_oplogs_operator (operator_id, id),
+    KEY idx_oplogs_module (module, id),
+    KEY idx_oplogs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------- WarmFlow 1.8.9（7 张核心表 + flow_form）----------------

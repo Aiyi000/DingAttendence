@@ -132,6 +132,7 @@ public class DingTalkSyncController {
     @GetMapping("/shift/{shiftId}")
     public JsonNode getShiftDetail(@PathVariable("shiftId") long shiftId,
                                    @RequestParam("opUserId") String opUserId) {
+        permission.requireAdmin();
         return client.getShiftDetail(client.token(), opUserId, shiftId);
     }
 

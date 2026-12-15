@@ -202,6 +202,9 @@ CREATE TABLE IF NOT EXISTS approvals (
     PRIMARY KEY (id)
 );
 
+CREATE INDEX IF NOT EXISTS idx_approvals_applicant ON approvals (applicant_id, id);
+CREATE INDEX IF NOT EXISTS idx_approvals_flow_instance ON approvals (flow_instance_id);
+
 CREATE TABLE IF NOT EXISTS operation_logs (
     id BIGINT NOT NULL AUTO_INCREMENT,
     operator_id BIGINT NULL,
@@ -217,6 +220,10 @@ CREATE TABLE IF NOT EXISTS operation_logs (
     created_at DATETIME NULL,
     PRIMARY KEY (id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_oplogs_operator ON operation_logs (operator_id, id);
+CREATE INDEX IF NOT EXISTS idx_oplogs_module ON operation_logs (module, id);
+CREATE INDEX IF NOT EXISTS idx_oplogs_created ON operation_logs (created_at);
 
 -- ---------------- WarmFlow 1.8.9（7 张核心表 + flow_form）----------------
 CREATE TABLE IF NOT EXISTS flow_definition (
