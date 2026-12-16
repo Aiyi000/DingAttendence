@@ -66,7 +66,7 @@ public class HolidayService {
      */
     @Transactional
     public LeaveBalance getOrCreateBalance(Long employeeId, String typeCode, int year) {
-        return genericRepo.findByEmployeeTypeYear(employeeId, typeCode, year).orElseGet(() -> {
+        LeaveBalance balance = genericRepo.findByEmployeeTypeYear(employeeId, typeCode, year).orElseGet(() -> {
             LeaveBalance b = new LeaveBalance();
             b.setEmployeeId(employeeId);
             b.setLeaveTypeCode(typeCode);
@@ -78,6 +78,22 @@ public class HolidayService {
             Db.save(genericRepo, b);
             return b;
         });
+        if ("COMP_OFF".equals(typeCode)) {
+            // 调休额度按授予记录滚动有效（默认 12 个月，必然跨年），不是自然年额度：
+            // 剩余以未过期授予的 remaining 之和为准现算，避免跨年后新年份余额显示 0、
+            // 旧年份还留着一笔已经用掉的幻影余额。
+            double activeRemaining = grantRepo.findActiveByEmployee(employeeId).stream()
+                    .mapToDouble(CompOffGrant::getRemainingHours).sum();
+            double total = balance.getUsedHours() + activeRemaining;
+            if (Double.compare(balance.getRemainingHours(), activeRemaining) != 0
+                    || Double.compare(balance.getTotalHours(), total) != 0) {
+                balance.setRemainingHours(activeRemaining);
+                balance.setTotalHours(total);
+                balance.setUpdatedAt(LocalDateTime.now());
+                Db.save(genericRepo, balance);
+            }
+        }
+        return balance;
     }
 
     /** 某员工某类型某年的总额（不建记录，只算数）。 */

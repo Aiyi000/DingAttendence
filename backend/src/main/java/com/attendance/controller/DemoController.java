@@ -38,7 +38,7 @@ public class DemoController {
      * 1. 创建 3 个演示班次（白班 / 夜班（跨夜）/ 半天班）；
      * 2. 同步 8 名员工（demo-group）；
      * 3. 本周按白班批量排班；
-     * 4. 给演示组排一份 2026 年 12 月整月表（工作日白班，周末休息）；
+     * 4. 给演示组排一份当月整月表（工作日白班，周末休息）；
      * 5. 给李四批一天年假 + 重算年假余额。
      */
     /** 演示账号关联员工档案（审批申请人解析：employeeId -> 用户名等于钉钉 userid -> 本部门首人）。 */
@@ -56,7 +56,7 @@ public class DemoController {
     public Map<String, Object> seed() {
         // 真实模式下生成演示数据会覆盖排班并写入已批准请假，仅管理员可执行（SaTokenConfig 注释约定的校验）。
         if (!isMockMode()) permission.requireAdmin();
-        authService.ensureSeedUsers(); // 演示账号（admin / hr / 各部门负责人）
+        authService.ensureSeedUsersForDemo(); // 演示账号（admin / hr / 各部门负责人）；显式生成演示数据时才补齐，普通重启不复活已删账号
         var shifts = shiftService.ensureSeedShifts();
         Shift dayShift = shifts.stream().filter(s -> "DAY".equals(s.getCode())).findFirst().orElseThrow();
         var emps = dingTalk.syncMockEmployees("demo-group");
@@ -69,8 +69,8 @@ public class DemoController {
         LocalDate monday = today.minusDays(today.getDayOfWeek().getValue() - 1);
         var ids = emps.stream().map(Employee::getId).toList();
         var schedules = scheduleService.batchCreateByShift(ids, monday, monday.plusDays(4), dayShift, true);
-        // 2026 年 12 月整月表：工作日白班，周末休息（只写本月尚未排过的部分由整表保存覆盖）
-        LocalDate first = LocalDate.of(2026, 12, 1);
+        // 当月整月表：工作日白班，周末休息（别写死年月，跨月/跨年生成演示数据会排到旧月份）
+        LocalDate first = today.withDayOfMonth(1);
         LocalDate last = first.withDayOfMonth(first.lengthOfMonth());
         List<Map<String, Object>> cells = new ArrayList<>();
         for (Employee e : emps) {
@@ -79,7 +79,7 @@ public class DemoController {
                 cells.add(Map.of("employeeId", e.getId(), "date", d.toString(), "shiftId", dayShift.getId()));
             }
         }
-        var grid = scheduleService.saveMonthGrid("demo-group", 2026, 12, cells);
+        var grid = scheduleService.saveMonthGrid("demo-group", today.getYear(), today.getMonthValue(), cells);
         // 给李四请一天年假（已批准，用于演示“请假=正常”）
         Employee lisi = emps.stream().filter(e -> "lisi".equals(e.getUserid())).findFirst().orElse(emps.get(1));
         LeaveRecord leave = new LeaveRecord();
@@ -89,6 +89,6 @@ public class DemoController {
         holidayService.deductOnApprove(leave);
         holidayService.recalculateYear(today.getYear());
         return Map.of("employees", emps.size(), "shifts", shifts.size(), "schedules", schedules.size(),
-                "decemberSchedules", grid.get("schedules"), "weekStart", monday.toString());
+                "monthSchedules", grid.get("schedules"), "weekStart", monday.toString());
     }
 }

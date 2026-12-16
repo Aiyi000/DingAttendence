@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { ArrowDown, ArrowUp, Calendar, Rank, Refresh } from '@element-plus/icons-vue'
-import { api } from '../api.js'
+import { api, currentMonth } from '../api.js'
 import { useAppStore } from '../stores/app.js'
 import { insertEmployee } from '../scheduling/employeeOrder.js'
 import { useRowDrag } from '../scheduling/useRowDrag.js'
@@ -10,7 +10,7 @@ const store = useAppStore()
 
 const groups = ref([])
 const groupId = ref('all')
-const monthStr = ref('2026-12')
+const monthStr = ref(currentMonth()) // 默认打开当月，别写死月份，跨月/跨年会打开旧排班
 const days = ref([])
 const employees = ref([])
 const shifts = ref([])

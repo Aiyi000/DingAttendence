@@ -23,7 +23,8 @@ public class HolidayController {
     }
 
     /** 假期余额：部门负责人只能看到本部门员工。 */
-    @GetMapping public List<Map<String, Object>> list(@RequestParam(value = "year", defaultValue = "2026") int year) {
+    @GetMapping public List<Map<String, Object>> list(@RequestParam(value = "year", required = false) Integer yearParam) {
+        int year = yearParam != null ? yearParam : LocalDate.now().getYear();
         List<Map<String, Object>> out = new ArrayList<>();
         for (Employee e : permission.filterEmployees(employeeRepo.selectList(null))) {
             HolidayBalance b = service.getOrCreate(e.getId(), year);
@@ -43,7 +44,8 @@ public class HolidayController {
     /** 重新计算本年年假（全局操作，仅管理员；人事由拦截器拦）。 */
     @PostMapping("/recalculate")
     @OperationLog(module = "假期余额", action = "重算年假余额", detail = "重算 {0} 年年假余额")
-    public List<HolidayBalance> recalc(@RequestParam(value = "year", defaultValue = "2026") int year) {
+    public List<HolidayBalance> recalc(@RequestParam(value = "year", required = false) Integer yearParam) {
+        int year = yearParam != null ? yearParam : LocalDate.now().getYear();
         permission.requireAdmin();
         return service.recalculateYear(year);
     }

@@ -4,7 +4,7 @@ import com.attendance.service.AuthService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-/** 启动时补齐演示账号（已存在的账号不动，不会覆盖已改的密码）。 */
+/** 启动时补齐演示账号：仅全新安装（users 表为空）时种，已删的演示账号重启后不再复活。 */
 @Component
 public class AuthSeedRunner implements CommandLineRunner {
     private final AuthService authService;

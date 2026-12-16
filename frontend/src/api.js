@@ -21,4 +21,11 @@ export async function api(path, options = {}) {
   const text = await res.text()
   return text ? JSON.parse(text) : null
 }
-export const today = () => new Date().toISOString().slice(0, 10)
+// 本地日期 YYYY-MM-DD。不能用 toISOString()：那是 UTC 时间，东八区凌晨 0–8 点会返回昨天。
+export function today(offsetDays = 0) {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+export const currentMonth = () => today().slice(0, 7)

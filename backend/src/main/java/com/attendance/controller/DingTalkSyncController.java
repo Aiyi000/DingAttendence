@@ -198,7 +198,8 @@ public class DingTalkSyncController {
     /** 把本地剩余年假推送到钉钉 POST /topapi/attendance/vacation/quota/update */
     @PostMapping("/holiday-balance/push")
     @OperationLog(module = "钉钉同步", action = "推送年假余额", detail = "推送 {0} 年剩余年假到钉钉")
-    public Map<String, Object> pushAnnualBalance(@RequestParam(value = "year", defaultValue = "2026") int year) {
+    public Map<String, Object> pushAnnualBalance(@RequestParam(value = "year", required = false) Integer yearParam) {
+        int year = yearParam != null ? yearParam : LocalDate.now().getYear();
         permission.requireAdmin();
         return syncService.pushAnnualBalanceToDingTalk(year);
     }

@@ -5,7 +5,7 @@ import { api, today } from '../api.js'
 import { useAppStore } from '../stores/app.js'
 const store = useAppStore()
 const date = ref(today())
-const yesterday = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+const yesterday = () => today(-1)
 const range = ref([yesterday(), yesterday()])
 const dept = ref('')
 const groups = ref([])

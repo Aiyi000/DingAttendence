@@ -32,8 +32,22 @@ public class AuthService {
             new String[]{"finmgr", "fin123", "财务部负责人", "DEPT_MANAGER", "财务部"}
     );
 
-    /** 启动时 / 生成演示数据时补齐演示账号（已存在的账号不动，不会覆盖已改的密码）。 */
+    /**
+     * 启动时补齐演示账号：仅当 users 表为空（全新安装）时才种。
+     * 否则管理员上线前删掉的演示账号会在每次重启时被原样复活（已知弱密码），
+     * “删掉演示账号”这条上线动作就失效了。已存在的账号不动，不会覆盖已改的密码。
+     */
     public synchronized void ensureSeedUsers() {
+        if (userMapper.selectCount(null) > 0) return;
+        seedDemoUsers();
+    }
+
+    /** 生成演示数据时显式补齐演示账号（演示模式免登录 / 真实模式仅管理员，见 DemoController）。 */
+    public synchronized void ensureSeedUsersForDemo() {
+        seedDemoUsers();
+    }
+
+    private void seedDemoUsers() {
         for (String[] d : DEMO_USERS) {
             if (userMapper.findByUsername(d[0]).isPresent()) continue;
             User u = new User(d[0], encoder.encode(d[1]), d[2], Role.valueOf(d[3]),

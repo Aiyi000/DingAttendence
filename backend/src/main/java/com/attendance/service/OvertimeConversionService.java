@@ -9,7 +9,6 @@ import com.attendance.mapper.UserMapper;
 import com.attendance.model.CompOffGrant;
 import com.attendance.model.Approval;
 import com.attendance.model.Employee;
-import com.attendance.model.LeaveBalance;
 import com.attendance.model.LeaveType;
 import com.attendance.model.OvertimeConversion;
 import com.attendance.model.OvertimePolicy;
@@ -218,12 +217,9 @@ public class OvertimeConversionService {
         grant.setExpiresAt(expiresAt);
         grant.setCreatedAt(grantedAt);
         Db.save(grantMapper, grant);
-        LeaveBalance balance = holidayService.getOrCreateBalance(conv.getEmployeeId(), "COMP_OFF",
-                grantedAt.getYear());
-        balance.setTotalHours(balance.getTotalHours() + compOffHours);
-        balance.setRemainingHours(balance.getRemainingHours() + compOffHours);
-        balance.setUpdatedAt(LocalDateTime.now());
-        holidayService.saveGenericBalance(balance);
+        // 授予记录已落库，getOrCreateBalance 会按未过期授予现算剩余（含刚发的这笔），
+        // 这里不要再手动累加，否则会重复计入。
+        holidayService.getOrCreateBalance(conv.getEmployeeId(), "COMP_OFF", grantedAt.getYear());
     }
 
     /** 调休到期时间 = 转换时间 + COMP_OFF 类型 expireRule 的 months，默认 12 个月。 */
