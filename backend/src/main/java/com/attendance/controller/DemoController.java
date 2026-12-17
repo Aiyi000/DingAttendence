@@ -82,6 +82,8 @@ public class DemoController {
         LocalDate last = first.withDayOfMonth(first.lengthOfMonth());
         List<Map<String, Object>> cells = new ArrayList<>();
         for (Employee e : emps) {
+            // 被挪去自定义考勤组的演示员工不再排进演示组整月表，否则整表保存会因不属于该组被拒
+            if (!"demo-group".equals(e.getGroupId())) continue;
             for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
                 if (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY) continue;
                 cells.add(Map.of("employeeId", e.getId(), "date", d.toString(), "shiftId", dayShift.getId()));
@@ -167,7 +169,8 @@ public class DemoController {
                                 String subType, LocalDate date, int startHour, int endHour,
                                 double hours, String mode, String reason) {
         Employee emp = emps.stream().filter(e -> userid.equals(e.getUserid())).findFirst().orElse(null);
-        if (emp == null) return 0;
+        // 演示员工被挪去自定义考勤组后，策略不再由 demo-group 决定，跳过以免生成结果与预期不符
+        if (emp == null || !"demo-group".equals(emp.getGroupId())) return 0;
         demoPolicy.setConvertMode(mode);
         Db.save(policyRepo, demoPolicy);
         Approval a = new Approval();

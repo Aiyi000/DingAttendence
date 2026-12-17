@@ -8,6 +8,7 @@
       <nav v-if="store.isLoggedIn">
         <RouterLink to="/">仪表盘</RouterLink>
         <RouterLink to="/employees">人员管理</RouterLink>
+        <RouterLink v-if="store.isAdmin || store.isHr" to="/attendance-groups">考勤组管理</RouterLink>
         <RouterLink to="/shifts">班次管理</RouterLink>
         <RouterLink to="/scheduling">排班管理</RouterLink>
         <RouterLink to="/check">每日核对</RouterLink>

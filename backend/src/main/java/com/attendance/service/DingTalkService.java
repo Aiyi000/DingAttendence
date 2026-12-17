@@ -141,7 +141,8 @@ public class DingTalkService {
                 e.setUserid(userid);
                 e.setName(m.path("name").asText(userid));
                 e.setDeptName(m.path("dept_name").asText(""));
-                e.setGroupId(targetGroup);
+                // 只给新员工/未分组员工设考勤组，不覆盖本地自定义分组
+                if (e.getGroupId() == null || e.getGroupId().isBlank()) e.setGroupId(targetGroup);
                 if (e.getHireDate() == null) e.setHireDate(LocalDate.now().minusYears(2));
                 if (e.getSortOrder() == null) e.setSortOrder(employeeMapper.findMaxSortOrderByDeptName(e.getDeptName()) + 1);
                 Db.save(employeeMapper, e); saved.add(e);
@@ -166,7 +167,9 @@ public class DingTalkService {
         for (String[] d : demo) {
             Employee e = employeeMapper.findByUserid(d[0]).orElseGet(() -> new Employee());
             e.setUserid(d[0]); e.setName(d[1]); e.setDeptName(d[2]);
-            e.setGroupId(gid); e.setHireDate(LocalDate.parse(d[3]));
+            // 只给新员工/未分组员工设考勤组，不覆盖本地自定义分组
+            if (e.getGroupId() == null || e.getGroupId().isBlank()) e.setGroupId(gid);
+            e.setHireDate(LocalDate.parse(d[3]));
             if (e.getSortOrder() == null) e.setSortOrder(employeeMapper.findMaxSortOrderByDeptName(e.getDeptName()) + 1);
             Db.save(employeeMapper, e); saved.add(e);
         }

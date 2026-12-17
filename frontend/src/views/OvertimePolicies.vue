@@ -72,7 +72,7 @@ onMounted(load)
         </template>
       </el-table-column>
     </el-table>
-    <p v-if="!policies.length && !loading" class="muted">暂无考勤组，请先在人员管理中建立考勤组。</p>
+    <p v-if="!policies.length && !loading" class="muted">暂无考勤组，请先到「考勤组管理」新建考勤组。</p>
   </div>
 </template>
 <style scoped>

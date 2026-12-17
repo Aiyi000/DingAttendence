@@ -79,6 +79,9 @@ public class SaTokenConfig implements WebMvcConfigurer {
                     && ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method))) return true;
             if (path.startsWith("/api/overtime-policies")
                     && ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method))) return true;
+            // 自定义考勤组：HR 可新建/编辑（改名、改成员），删除仅 ADMIN（同假期类型口径）。
+            if (path.startsWith("/api/attendance-groups")
+                    && ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method))) return true;
             if (path.matches("/api/overtime-conversions/\\d+/decide")
                     && "POST".equalsIgnoreCase(method)) return true;
             if (!StpUtil.isLogin()) return true; // 未登录由 SaInterceptor 抛 401

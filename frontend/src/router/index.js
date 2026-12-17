@@ -15,6 +15,7 @@ import FlowCustomization from '../views/FlowCustomization.vue'
 import LeaveTypes from '../views/LeaveTypes.vue'
 import OvertimePolicies from '../views/OvertimePolicies.vue'
 import OvertimeConversions from '../views/OvertimeConversions.vue'
+import AttendanceGroups from '../views/AttendanceGroups.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -34,6 +35,7 @@ const router = createRouter({
     { path: '/leave-types', name: 'LeaveTypes', component: LeaveTypes, meta: { requiresAdminOrHr: true } },
     { path: '/overtime-policies', name: 'OvertimePolicies', component: OvertimePolicies, meta: { requiresAdminOrHr: true } },
     { path: '/overtime-conversions', name: 'OvertimeConversions', component: OvertimeConversions },
+    { path: '/attendance-groups', name: 'AttendanceGroups', component: AttendanceGroups, meta: { requiresAdminOrHr: true } },
   ],
 })
 
