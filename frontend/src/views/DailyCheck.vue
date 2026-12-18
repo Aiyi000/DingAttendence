@@ -8,7 +8,7 @@ const date = ref(today())
 const yesterday = () => today(-1)
 const range = ref([yesterday(), yesterday()])
 const dept = ref('')
-const groups = ref([])
+const departments = ref([])
 const syncing = ref(false)
 const syncResult = ref(null)
 const syncRuns = ref([])
@@ -46,7 +46,8 @@ async function load() {
 }
 onMounted(async () => {
   await load()
-  try { groups.value = await api('/api/employees/groups') } catch { /* 忽略 */ }
+  // 手动同步按部门名过滤，要调部门名列表接口；/groups 返回的是考勤组对象数组，塞进下拉会变成 [object Object]
+  try { departments.value = await api('/api/employees/departments') } catch { /* 忽略 */ }
   await loadRuns()
 })
 </script>
@@ -63,7 +64,7 @@ onMounted(async () => {
       <span>手动同步钉钉打卡：</span>
       <el-date-picker v-model="range" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" />
       <el-select v-model="dept" placeholder="全部部门" clearable style="width: 140px">
-        <el-option v-for="g in groups" :key="g" :label="g" :value="g" />
+        <el-option v-for="d in departments" :key="d" :label="d" :value="d" />
       </el-select>
       <el-button type="primary" :loading="syncing" @click="syncDingTalk">手动同步</el-button>
       <span class="hint">真实模式调钉钉 /attendance/list（批量）+ /attendance/listrecord（详情）；演示模式生成 Mock 打卡。同步失败整单回滚、不写库，并通知管理员与人事。</span>

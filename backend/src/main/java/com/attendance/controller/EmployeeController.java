@@ -100,7 +100,11 @@ public class EmployeeController {
         return Map.of("deptName", deptName, "count", ids.size());
     }
 
-    /** 考勤组列表：部门负责人只看到含本部门员工的组，人数按本部门计。 */
+    /**
+     * 考勤组列表（排班/月报下拉用）：部门负责人只看到含本部门员工的组，人数按本部门计；
+     * 管理员/HR 还能看到刚建好、暂无成员的自定义考勤组（人数 0），
+     * 否则空组在考勤组管理页建好了，排班和月报的下拉里却找不到。
+     */
     @GetMapping("/groups")
     public List<Map<String, Object>> groups() {
         List<Employee> visible = permission.filterEmployees(repo.selectList(null));
@@ -108,6 +112,14 @@ public class EmployeeController {
         for (Employee e : visible) {
             String gid = e.getGroupId() == null || e.getGroupId().isBlank() ? "未分组" : e.getGroupId();
             counts.merge(gid, 1L, Long::sum);
+        }
+        var me = permission.me();
+        if (me.isAdmin() || me.isHr()) {
+            for (AttendanceGroup g : groupRepo.selectList(null)) {
+                if (g.getGroupId() != null && !g.getGroupId().isBlank()) {
+                    counts.putIfAbsent(g.getGroupId(), 0L);
+                }
+            }
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (var entry : counts.entrySet()) {

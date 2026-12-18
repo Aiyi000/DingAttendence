@@ -44,7 +44,13 @@ public class AttendanceGroupController {
         this.permission = permission;
     }
 
-    /** 全部考勤组（含成员名单与加班策略模式）；部门负责人与普通员工只读。 */
+    /**
+     * 考勤组列表（含成员名单与加班策略模式）；部门负责人与普通员工只读。
+     * 部门负责人只能看到含本部门员工的组、成员也只列本部门的（与人员列表、排班/月报下拉同一口径），
+     * 否则这个接口会绕过部门范围，把其他部门的成员名单全露出来；
+     * 管理员/HR 看全部（含暂无成员的空组，考勤组管理页要用）。
+     * 人员管理页靠它做 groupId→组名映射，部门负责人本部门员工所在的组都在返回里，不受影响。
+     */
     @GetMapping
     public List<Map<String, Object>> list() {
         Map<String, AttendanceGroup> rows = new LinkedHashMap<>();
@@ -52,13 +58,13 @@ public class AttendanceGroupController {
             if (g.getGroupId() != null && !g.getGroupId().isBlank()) rows.put(g.getGroupId(), g);
         }
         Map<String, List<Employee>> members = new LinkedHashMap<>();
-        for (Employee e : employeeMapper.selectList(null)) {
+        for (Employee e : permission.filterEmployees(employeeMapper.selectList(null))) {
             String gid = e.getGroupId();
             if (gid == null || gid.isBlank()) continue;
             members.computeIfAbsent(gid, k -> new ArrayList<>()).add(e);
         }
         Set<String> groupIds = new LinkedHashSet<>();
-        groupIds.addAll(rows.keySet());
+        if (permission.deptScope() == null) groupIds.addAll(rows.keySet());
         groupIds.addAll(members.keySet());
         List<Map<String, Object>> out = new ArrayList<>();
         for (String gid : groupIds) {

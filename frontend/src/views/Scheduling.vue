@@ -161,8 +161,11 @@ function markClean() { snapshot.value = JSON.stringify(grid.value) }
 
 async function loadGroups() {
   groups.value = await api('/api/employees/groups')
+  // 部门负责人没有「全部员工」选项，当前组不在列表里时默认选第一个组；
+  // 管理员/HR 默认停在「全部员工」，别被自动切到第一个组（可能是刚建的空组）
   if (groups.value.length && !groups.value.some(g => g.groupId === groupId.value)) {
-    groupId.value = groups.value[0].groupId
+    if (store.isDeptManager) groupId.value = groups.value[0].groupId
+    else if (groupId.value !== 'all') groupId.value = 'all'
   }
 }
 async function loadGrid() {
