@@ -36,13 +36,18 @@ public class OvertimeConversionController {
         this.employeeMapper = employeeMapper; this.userMapper = userMapper; this.permission = permission;
     }
 
-    /** 转换记录列表：?status=PENDING/DECIDED；部门负责人只看本部门。 */
+    /** 转换记录列表：?status=PENDING/DECIDED；部门负责人只看本部门；普通员工只看自己的。 */
     @GetMapping
     public List<Map<String, Object>> list(@RequestParam(value = "status", required = false) String status) {
         String scope = permission.deptScope();
         LambdaQueryWrapper<OvertimeConversion> qw = new LambdaQueryWrapper<>();
         if (status != null && !status.isBlank()) qw.eq(OvertimeConversion::getStatus, status);
-        if (scope != null) qw.eq(OvertimeConversion::getDeptName, scope);
+        if (permission.me().isEmployee()) {
+            Long selfId = permission.selfEmployeeId();
+            qw.eq(OvertimeConversion::getEmployeeId, selfId == null ? -1L : selfId);
+        } else if (scope != null) {
+            qw.eq(OvertimeConversion::getDeptName, scope);
+        }
         qw.orderByDesc(OvertimeConversion::getId);
         List<Map<String, Object>> out = new ArrayList<>();
         for (OvertimeConversion c : mapper.selectList(qw)) {
@@ -56,6 +61,13 @@ public class OvertimeConversionController {
     public Map<String, Object> byApproval(@PathVariable("approvalId") Long approvalId) {
         OvertimeConversion c = mapper.findByApprovalId(approvalId).orElse(null);
         if (c == null) return null;
+        if (permission.me().isEmployee()) {
+            Long selfId = permission.selfEmployeeId();
+            if (selfId == null || !selfId.equals(c.getEmployeeId())) {
+                throw new com.attendance.security.ForbiddenException("无权查看他人的加班转换");
+            }
+            return toRow(c);
+        }
         String scope = permission.deptScope();
         if (scope != null && !scope.equals(c.getDeptName())) {
             throw new com.attendance.security.ForbiddenException("无权查看其他部门的加班转换");

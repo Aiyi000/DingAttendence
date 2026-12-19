@@ -53,6 +53,7 @@ public class ScheduleController {
      */
     @PostMapping("/batch")
     public List<Schedule> batch(@RequestBody Map<String, Object> body) {
+        permission.requireAdminHrOrDeptManager(); // 普通员工不可改排班（拦截器之外再拦一层）
         @SuppressWarnings("unchecked")
         List<Long> ids = ((List<?>) body.get("employeeIds")).stream().map(o -> Long.valueOf(o.toString())).toList();
         permission.requireEmployeesInScope(ids);
@@ -85,12 +86,14 @@ public class ScheduleController {
         return result;
     }
 
-    /** 月度排班表：部门负责人只看到本部门员工的格子。 */
+    /** 月度排班表：部门负责人只看到本部门员工的格子；普通员工只看到自己一行。 */
     @GetMapping("/grid")
     public Map<String, Object> grid(@RequestParam(value = "groupId", required = false) String groupId,
                                     @RequestParam("year") int year,
                                     @RequestParam("month") int month) {
-        return service.getMonthGrid(groupId, year, month, permission.deptScope());
+        java.util.Set<Long> onlyIds = permission.me().isEmployee()
+                ? permission.scopedEmployeeIds() : null;
+        return service.getMonthGrid(groupId, year, month, permission.deptScope(), onlyIds);
     }
 
     /**
@@ -102,6 +105,7 @@ public class ScheduleController {
      */
     @PostMapping("/grid")
     public Map<String, Object> saveGrid(@RequestBody Map<String, Object> body) {
+        permission.requireAdminHrOrDeptManager(); // 普通员工不可改排班（拦截器之外再拦一层）
         String groupId = (String) body.getOrDefault("groupId", "all");
         int year = Integer.parseInt(String.valueOf(body.get("year")));
         int month = Integer.parseInt(String.valueOf(body.get("month")));

@@ -73,6 +73,7 @@ public class DemoController {
         linkUserToEmployee("hrmgr", "zhaoliu");
         linkUserToEmployee("finmgr", "zhouba");
         linkUserToEmployee("hr", "sunqi");
+        linkUserToEmployee("wangwu", "wangwu");
         LocalDate today = LocalDate.now();
         LocalDate monday = today.minusDays(today.getDayOfWeek().getValue() - 1);
         var ids = emps.stream().map(Employee::getId).toList();

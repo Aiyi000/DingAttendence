@@ -22,13 +22,13 @@ const router = createRouter({
   routes: [
     { path: '/login', name: 'Login', component: Login },
     { path: '/', name: 'Dashboard', component: Dashboard },
-    { path: '/employees', name: 'Employees', component: Employees },
+    { path: '/employees', name: 'Employees', component: Employees, meta: { requiresNotEmployee: true } },
     { path: '/shifts', name: 'Shifts', component: Shifts },
     { path: '/scheduling', name: 'Scheduling', component: Scheduling },
     { path: '/check', name: 'DailyCheck', component: DailyCheck },
     { path: '/leave', name: 'Leave', component: Leave },
     { path: '/holiday', name: 'HolidayBalance', component: HolidayBalance },
-    { path: '/report', name: 'MonthlyReport', component: MonthlyReport },
+    { path: '/report', name: 'MonthlyReport', component: MonthlyReport, meta: { requiresNotEmployee: true } },
     { path: '/users', name: 'UserManagement', component: UserManagement, meta: { requiresAdminOrHr: true } },
     { path: '/logs', name: 'OperationLog', component: OperationLog, meta: { requiresAdminOrHr: true } },
     { path: '/flows', name: 'FlowCustomization', component: FlowCustomization, meta: { requiresAdminOrHr: true } },
@@ -47,6 +47,7 @@ router.beforeEach(async (to) => {
   if (!ok) return '/login'
   if (to.meta.requiresAdminOrHr && !store.isAdmin && !store.isHr) return '/'
   if (to.meta.requiresAdmin && !store.isAdmin) return '/'
+  if (to.meta.requiresNotEmployee && store.isEmployee) return '/'
   return true
 })
 

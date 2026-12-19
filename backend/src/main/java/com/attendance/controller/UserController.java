@@ -49,7 +49,8 @@ public class UserController {
         return List.of(
                 Map.of("value", "ADMIN", "label", "管理员"),
                 Map.of("value", "HR", "label", "人事"),
-                Map.of("value", "DEPT_MANAGER", "label", "部门负责人"));
+                Map.of("value", "DEPT_MANAGER", "label", "部门负责人"),
+                Map.of("value", "EMPLOYEE", "label", "普通员工"));
     }
 
     @PostMapping

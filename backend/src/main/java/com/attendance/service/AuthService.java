@@ -23,13 +23,14 @@ public class AuthService {
 
     AuthService(UserMapper userMapper) { this.userMapper = userMapper; }
 
-    /** 演示账号（仅演示用，上线前务必改密码或删除）：admin / hr / 各部门负责人。 */
+    /** 演示账号（仅演示用，上线前务必改密码或删除）：admin / hr / 各部门负责人 / 普通员工 wangwu。 */
     public static final List<String[]> DEMO_USERS = List.of(
             new String[]{"admin", "admin123", "系统管理员", "ADMIN", ""},
             new String[]{"hr", "hr123", "人事专员", "HR", "人事部"},
             new String[]{"techmgr", "tech123", "技术部负责人", "DEPT_MANAGER", "技术部"},
             new String[]{"hrmgr", "hrmgr123", "人事部负责人", "DEPT_MANAGER", "人事部"},
-            new String[]{"finmgr", "fin123", "财务部负责人", "DEPT_MANAGER", "财务部"}
+            new String[]{"finmgr", "fin123", "财务部负责人", "DEPT_MANAGER", "财务部"},
+            new String[]{"wangwu", "wangwu123", "王五", "EMPLOYEE", "技术部"}
     );
 
     /**

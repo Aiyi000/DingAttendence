@@ -18,7 +18,8 @@ export const useAppStore = defineStore('app', () => {
   const isAdmin = computed(() => role.value === 'ADMIN')
   const isHr = computed(() => role.value === 'HR')
   const isDeptManager = computed(() => role.value === 'DEPT_MANAGER')
-  /** 是否可写：人事只读；管理员与部门负责人可写（部门负责人的范围由后端再拦）。 */
+  const isEmployee = computed(() => role.value === 'EMPLOYEE')
+  /** 是否可写：人事与普通员工只读；管理员与部门负责人可写（部门负责人的范围由后端再拦）。 */
   const canWrite = computed(() => role.value === 'ADMIN' || role.value === 'DEPT_MANAGER')
   const managedDept = computed(() => user.value?.department || '')
 
@@ -76,6 +77,6 @@ export const useAppStore = defineStore('app', () => {
     message.value = `演示数据已生成：${r.employees} 名员工，${r.schedules} 条排班（本周）`
   }
   return { employees, loading, message, loadEmployees, syncDingTalk, seedDemo,
-    token, user, isLoggedIn, role, isAdmin, isHr, isDeptManager, canWrite, managedDept,
+    token, user, isLoggedIn, role, isAdmin, isHr, isDeptManager, isEmployee, canWrite, managedDept,
     login, logout, ensureAuth, applyLogin }
 })

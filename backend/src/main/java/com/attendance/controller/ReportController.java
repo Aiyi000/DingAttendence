@@ -17,18 +17,20 @@ public class ReportController {
     private final PermissionService permission;
     ReportController(ReportService s, PermissionService p) { this.service = s; this.permission = p; }
 
-    /** 部门月度报表：部门负责人只能看到本部门那一行。 */
+    /** 部门月度报表：部门负责人只能看到本部门那一行；普通员工无权查看。 */
     @GetMapping("/monthly")
     public List<Map<String, Object>> monthly(@RequestParam("year") int year, @RequestParam("month") int month) {
+        permission.requireAdminHrOrDeptManager();
         List<Map<String, Object>> rows = service.monthlyReport(year, month);
         String scope = permission.deptScope();
         if (scope == null) return rows;
         return rows.stream().filter(r -> scope.equals(r.get("deptName"))).toList();
     }
 
-    /** 员工月度工时：部门负责人只能看到本部门员工。 */
+    /** 员工月度工时：部门负责人只能看到本部门员工；普通员工无权查看。 */
     @GetMapping("/monthly/employee-hours")
     public List<Map<String, Object>> employeeHours(@RequestParam("year") int year, @RequestParam("month") int month) {
+        permission.requireAdminHrOrDeptManager();
         List<Map<String, Object>> rows = service.employeeMonthlyHours(year, month);
         String scope = permission.deptScope();
         if (scope == null) return rows;
@@ -43,6 +45,7 @@ public class ReportController {
     public Map<String, Object> monthlyDetail(@RequestParam(value = "groupId", required = false) String groupId,
                                              @RequestParam(value = "dept", required = false) String dept,
                                              @RequestParam("year") int year, @RequestParam("month") int month) {
+        permission.requireAdminHrOrDeptManager();
         String scope = permission.deptScope();
         if (scope != null) {
             if (dept != null && !dept.isBlank() && !scope.equals(dept)) {

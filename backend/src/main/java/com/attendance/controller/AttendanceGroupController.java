@@ -64,7 +64,10 @@ public class AttendanceGroupController {
             members.computeIfAbsent(gid, k -> new ArrayList<>()).add(e);
         }
         Set<String> groupIds = new LinkedHashSet<>();
-        if (permission.deptScope() == null) groupIds.addAll(rows.keySet());
+        // 空组（暂无成员）只有管理员/HR 可见；部门负责人/普通员工只看到含可见成员的组
+        //（deptScope 对 EMPLOYEE 也是 null，不能拿它当「全部可见」判断）
+        var me = permission.me();
+        if (me.isAdmin() || me.isHr()) groupIds.addAll(rows.keySet());
         groupIds.addAll(members.keySet());
         List<Map<String, Object>> out = new ArrayList<>();
         for (String gid : groupIds) {

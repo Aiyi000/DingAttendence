@@ -83,6 +83,12 @@ public class ScheduleService {
 
     /** 带部门范围的月度排班表：deptScope 非空时只返回该部门的员工（部门负责人用）。 */
     public Map<String, Object> getMonthGrid(String groupId, int year, int month, String deptScope) {
+        return getMonthGrid(groupId, year, month, deptScope, null);
+    }
+
+    /** 带可见范围的月度排班表：onlyIds 非空时只返回这些员工（普通员工只看自己用）。 */
+    public Map<String, Object> getMonthGrid(String groupId, int year, int month, String deptScope,
+                                            java.util.Set<Long> onlyIds) {
         LocalDate first = LocalDate.of(year, month, 1);
         LocalDate last = first.withDayOfMonth(first.lengthOfMonth());
         List<Employee> employees = (groupId == null || groupId.isBlank() || "all".equals(groupId))
@@ -90,6 +96,9 @@ public class ScheduleService {
         if (deptScope != null) {
             // Stream.toList() 返回不可变列表，后面要 sort，必须包一层可变列表
             employees = new ArrayList<>(employees.stream().filter(e -> deptScope.equals(e.getDeptName())).toList());
+        }
+        if (onlyIds != null) {
+            employees = new ArrayList<>(employees.stream().filter(e -> onlyIds.contains(e.getId())).toList());
         }
         // 排班表行顺序：先按部门，再按部门内手动顺序（sortOrder，越小越靠前），最后按姓名兜底
         employees.sort(Comparator.comparing(Employee::getDeptName, Comparator.nullsFirst(String::compareTo))

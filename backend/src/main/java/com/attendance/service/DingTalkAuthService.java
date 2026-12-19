@@ -4,16 +4,20 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.attendance.mapper.EmployeeMapper;
 import com.attendance.mapper.UserMapper;
 import com.attendance.model.Employee;
+import com.attendance.model.Role;
 import com.attendance.model.User;
 import com.attendance.security.UnauthorizedException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 钉钉免登登录（小程序 / H5 微应用内）。
@@ -172,10 +176,32 @@ public class DingTalkAuthService {
             Db.save(employeeMapper, employee);
         }
         User user = userMapper.findByEmployeeId(employee.getId())
-                .orElseThrow(() -> new UnauthorizedException("该员工尚未关联登录账号，请联系管理员"));
+                .orElseGet(() -> createEmployeeAccount(employee));
         if (!user.isEnabled()) throw new UnauthorizedException("该账号已被停用");
         StpUtil.login(user.getId());
         return Map.of("token", StpUtil.getTokenValue(), "user", AuthService.publicUser(user));
+    }
+
+    /**
+     * 钉钉免登/扫码首次登录自动建号：员工档案存在但还没关联账号时，
+     * 自动建一个普通员工（EMPLOYEE）账号并关联档案，全员开箱可用，管理员零操作。
+     * 用户名优先用钉钉 userid（已被占用时加员工 id 后缀）；密码为随机值，
+     * 不支持账号密码登录（需要时管理员在账号管理页重置）。被停用的账号不会走到这里
+     *（findByEmployeeId 能找到停用账号，随后按停用拒绝），不会借自动建号绕过停用。
+     */
+    private User createEmployeeAccount(Employee employee) {
+        String username = employee.getUserid();
+        if (username == null || username.isBlank()
+                || userMapper.findByUsername(username).isPresent()) {
+            username = "emp-" + employee.getId();
+        }
+        PasswordEncoder encoder = new BCryptPasswordEncoder();
+        User user = new User(username, encoder.encode(UUID.randomUUID().toString()),
+                employee.getName(), Role.EMPLOYEE, employee.getDeptName());
+        user.setEmployeeId(employee.getId());
+        user.setEnabled(true);
+        Db.save(userMapper, user);
+        return user;
     }
 
     /**

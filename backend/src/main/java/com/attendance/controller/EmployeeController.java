@@ -35,9 +35,11 @@ public class EmployeeController {
         return list;
     }
 
-    /** 部门名列表（班次适用部门下拉用）：部门负责人只看到本部门。 */
+    /** 部门名列表（班次适用部门下拉用）：部门负责人/普通员工只看到本部门。 */
     @GetMapping("/departments")
     public List<String> departments() {
+        var me = permission.me();
+        if (me.isEmployee()) return me.department() == null ? List.of() : List.of(me.department());
         String scope = permission.deptScope();
         if (scope != null) return List.of(scope);
         return repo.findDistinctDeptNames();

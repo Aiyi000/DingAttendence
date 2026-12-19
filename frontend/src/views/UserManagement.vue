@@ -16,7 +16,7 @@ const editing = ref(false)
 const resetId = ref(null)
 const resetPassword = ref('')
 
-const roleLabel = r => ({ ADMIN: '管理员', HR: '人事', DEPT_MANAGER: '部门负责人' }[r] || r)
+const roleLabel = r => ({ ADMIN: '管理员', HR: '人事', DEPT_MANAGER: '部门负责人', EMPLOYEE: '普通员工' }[r] || r)
 const roleTagType = r => ({ ADMIN: 'danger', HR: '', DEPT_MANAGER: 'warning' }[r] || 'info')
 const deptOptions = computed(() => {
   const fromEmps = [...new Set(employees.value.map(e => e.deptName).filter(Boolean))]

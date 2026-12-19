@@ -665,7 +665,10 @@ public class ApprovalService {
             return result;
         }
         if ("all".equals(scope)) {
-            if (me.isDeptManager()) {
+            if (me.isEmployee()) {
+                // 普通员工看全部：降级为只看自己的
+                qw.eq(Approval::getApplicantId, resolveApplicant(me).getId());
+            } else if (me.isDeptManager()) {
                 // 部门负责人看全部：本部门的申请 + 自己的申请
                 qw.and(w -> w.eq(Approval::getDeptName, me.department())
                         .or().eq(Approval::getApplicantId, resolveApplicant(me).getId()));

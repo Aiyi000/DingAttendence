@@ -7,14 +7,14 @@
       </div>
       <nav v-if="store.isLoggedIn">
         <RouterLink to="/">仪表盘</RouterLink>
-        <RouterLink to="/employees">人员管理</RouterLink>
+        <RouterLink v-if="!store.isEmployee" to="/employees">人员管理</RouterLink>
         <RouterLink v-if="store.isAdmin || store.isHr" to="/attendance-groups">考勤组管理</RouterLink>
-        <RouterLink to="/shifts">班次管理</RouterLink>
-        <RouterLink to="/scheduling">排班管理</RouterLink>
+        <RouterLink v-if="!store.isEmployee" to="/shifts">班次管理</RouterLink>
+        <RouterLink to="/scheduling">{{ store.isEmployee ? '我的排班' : '排班管理' }}</RouterLink>
         <RouterLink to="/check">每日核对</RouterLink>
         <RouterLink to="/leave">审批申请</RouterLink>
         <RouterLink to="/holiday">假期余额</RouterLink>
-        <RouterLink to="/report">月度报表</RouterLink>
+        <RouterLink v-if="!store.isEmployee" to="/report">月度报表</RouterLink>
         <RouterLink v-if="store.isAdmin || store.isHr" to="/logs">操作日志</RouterLink>
         <RouterLink v-if="store.isAdmin || store.isHr" to="/users">用户管理</RouterLink>
         <RouterLink v-if="store.isAdmin || store.isHr" to="/flows">流程自定义</RouterLink>

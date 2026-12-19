@@ -366,7 +366,7 @@ function onDocumentClick(ev) {
 
 /** 点行头（员工名）选中/取消整行；点列头（日期）选中/取消整列。选出格子后自动弹出班次选择。 */
 function toggleRow(empId, ev) {
-  if (!store.canWrite) { msg.value = '人事角色仅可查看排班，不能修改'; return }
+  if (!store.canWrite) { msg.value = store.isEmployee ? '普通员工仅可查看自己的排班，不能修改' : '人事角色仅可查看排班，不能修改'; return }
   const keys = days.value.map(d => cellKey(empId, d))
   const all = keys.every(k => selected.value.has(k))
   const next = new Set(selected.value)
@@ -378,7 +378,7 @@ function toggleRow(empId, ev) {
   }
 }
 function toggleColumn(date, ev) {
-  if (!store.canWrite) { msg.value = '人事角色仅可查看排班，不能修改'; return }
+  if (!store.canWrite) { msg.value = store.isEmployee ? '普通员工仅可查看自己的排班，不能修改' : '人事角色仅可查看排班，不能修改'; return }
   const keys = employees.value.map(e => cellKey(e.id, date))
   const all = keys.every(k => selected.value.has(k))
   const next = new Set(selected.value)
@@ -494,7 +494,7 @@ function applyPopup(shiftId) {
   closePopup()
 }
 function clearMonth() {
-  if (!store.canWrite) { msg.value = '人事角色仅可查看排班，不能修改'; return }
+  if (!store.canWrite) { msg.value = store.isEmployee ? '普通员工仅可查看自己的排班，不能修改' : '人事角色仅可查看排班，不能修改'; return }
   if (!confirm('确定清空本月全部排班吗？保存后才生效。')) return
   recordOp('CLEAR_MONTH', '清空本月全部排班', employees.value.flatMap(e => days.value.map(d => cellKey(e.id, d))), null)
   for (const e of employees.value) grid.value[e.id] = {}
@@ -537,7 +537,7 @@ onUnmounted(() => { window.removeEventListener('mouseup', endDrag); window.remov
     <section class="schedule-filters" aria-label="排班筛选">
       <label>考勤组
         <select v-model="groupId" :disabled="!!busy" @change="reload()">
-          <option v-if="!store.isDeptManager" value="all">全部员工</option>
+          <option v-if="store.isAdmin || store.isHr" value="all">全部员工</option>
           <option v-for="g in groups" :key="g.groupId" :value="g.groupId">{{ g.name }}（{{ g.employeeCount }} 人）</option>
         </select>
       </label>
@@ -604,7 +604,7 @@ onUnmounted(() => { window.removeEventListener('mouseup', endDrag); window.remov
       <header class="board-header">
         <div>
           <h3 id="schedule-grid-title">月度排班表</h3>
-          <p>{{ employees.length }} 人 · {{ days.length }} 天<span v-if="store.isHr"> · 人事只读</span><span v-else-if="store.isDeptManager"> · {{ store.managedDept }}</span></p>
+          <p>{{ employees.length }} 人 · {{ days.length }} 天<span v-if="store.isHr"> · 人事只读</span><span v-else-if="store.isEmployee"> · 我的排班（只读）</span><span v-else-if="store.isDeptManager"> · {{ store.managedDept }}</span></p>
         </div>
         <div class="schedule-actions">
           <label v-if="store.canWrite" title="点两个日期格选出矩形"><input type="checkbox" v-model="rangeMode" :disabled="!!busy" @change="rangeStart = null" /> 两点框选</label>
