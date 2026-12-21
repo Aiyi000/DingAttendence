@@ -12,6 +12,7 @@ const groups = ref([])
 const groupId = ref('all')
 const monthStr = ref(currentMonth()) // 默认打开当月，别写死月份，跨月/跨年会打开旧排班
 const days = ref([])
+const calendar = ref({})       // 节假日历例外日期：date -> {dayType, name, statutory}
 const employees = ref([])
 const shifts = ref([])
 const grid = ref({})          // employeeId -> { date: shiftId }，无排班 = 休息
@@ -52,7 +53,7 @@ const popupElement = ref(null)
 let popupTrigger = null
 
 const BULK_MODES = [
-  { id: 'employee', label: '按员工', operation: 'ROW_FILL', hint: '为一位员工的连续日期设置班次，可跳过周末。' },
+  { id: 'employee', label: '按员工', operation: 'ROW_FILL', hint: '为一位员工的连续日期设置班次，可跳过休息日。' },
   { id: 'date', label: '按日期', operation: 'COLUMN_FILL', hint: '为当前考勤组在指定日期统一设置班次。' },
   { id: 'selection', label: '已选格子', operation: 'BATCH_FILL', hint: '只应用到月度表格中已选中的格子。' },
   { id: 'week', label: '复制上周', operation: 'COPY_PREV_WEEK', hint: '按员工复制上周同一天的班次，休息也会覆盖到目标周。' },
@@ -144,10 +145,21 @@ async function saveOrder() {
 const dirty = computed(() => JSON.stringify(grid.value) !== snapshot.value)
 const weekNames = ['日', '一', '二', '三', '四', '五', '六']
 const fmtLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const isWeekend = d => { const w = new Date(d + 'T00:00:00').getDay(); return w === 0 || w === 6 }
+const isWeekendDay = d => { const w = new Date(d + 'T00:00:00').getDay(); return w === 0 || w === 6 }
+/** 休息日判定与后端 WorkCalendarService 一致：放假日/公司假休、调休上班日不休、其余看周末。 */
+const isRestDay = d => {
+  const ex = calendar.value[d]
+  if (ex) return ex.dayType !== 'ADJUSTED_WORKDAY'
+  return isWeekendDay(d)
+}
 const weekday = d => weekNames[new Date(d + 'T00:00:00').getDay()]
 const todayStr = fmtLocal(new Date())
-const dayColumns = computed(() => days.value.map(date => ({ date, weekend: isWeekend(date), today: date === todayStr, week: weekday(date) })))
+const dayColumns = computed(() => days.value.map(date => {
+  const ex = calendar.value[date]
+  return { date, weekend: isRestDay(date), today: date === todayStr, week: weekday(date),
+    calName: ex ? (ex.dayType === 'ADJUSTED_WORKDAY' ? '班' : ex.name) : '',
+    statutory: !!ex?.statutory }
+}))
 /** 某员工本月已排班次的计划工时合计（行末“合计”列）。 */
 const totalHours = empId => {
   let t = 0
@@ -170,7 +182,11 @@ async function loadGroups() {
 }
 async function loadGrid() {
   const [year, month] = monthStr.value.split('-').map(Number)
-  const data = await api(`/api/schedules/grid?groupId=${encodeURIComponent(groupId.value)}&year=${year}&month=${month}`)
+  const [data, cal] = await Promise.all([
+    api(`/api/schedules/grid?groupId=${encodeURIComponent(groupId.value)}&year=${year}&month=${month}`),
+    api(`/api/work-calendar?year=${year}&month=${month}`).catch(() => ({})),
+  ])
+  calendar.value = cal || {}
   days.value = data.days
   employees.value = data.employees
   shifts.value = data.shifts
@@ -415,7 +431,7 @@ const bulkPlan = computed(() => {
   if (mode === 'employee') {
     const from = days.value.indexOf(rowStart.value), to = days.value.indexOf(rowEnd.value)
     if (!rowEmpId.value || from < 0 || from > to) return { hint: '请选择员工及本月内有效的起止日期。' }
-    targets = days.value.slice(from, to + 1).filter(date => !rowSkipWeekend.value || !isWeekend(date))
+    targets = days.value.slice(from, to + 1).filter(date => !rowSkipWeekend.value || !isRestDay(date))
       .map(date => ({ employeeId: rowEmpId.value, date }))
   } else if (mode === 'date') {
     if (!days.value.includes(colDate.value)) return { hint: '请选择本月日期。' }
@@ -451,12 +467,12 @@ function openSelectionTools() {
   bulkTools.value.open = true
   bulkTools.value.querySelector('summary').focus()
 }
-/** 全选当月所有工作日格子（跳过周六周日）。 */
+/** 全选当月所有工作日格子（跳过休息日，含放假日；调休上班日算工作日）。 */
 function selectAllWorkdays() {
   const sel = new Set()
   for (const e of employees.value) {
     for (const d of days.value) {
-      if (!isWeekend(d)) sel.add(cellKey(e.id, d))
+      if (!isRestDay(d)) sel.add(cellKey(e.id, d))
     }
   }
   selected.value = sel
@@ -579,7 +595,7 @@ onUnmounted(() => { window.removeEventListener('mouseup', endDrag); window.remov
               <option value="">休息（清除已有班次）</option>
             </select>
           </label>
-          <label v-if="bulkMode === 'employee'" class="bulk-check"><input type="checkbox" v-model="rowSkipWeekend" /> 跳过周末</label>
+          <label v-if="bulkMode === 'employee'" class="bulk-check"><input type="checkbox" v-model="rowSkipWeekend" /> 跳过休息日</label>
           <div v-if="bulkMode === 'selection'" class="schedule-actions bulk-selection">
             <button type="button" :disabled="!employees.length" @click="selectAllWorkdays">选中工作日</button>
             <button type="button" :disabled="!selected.size" @click="clearSelection">清空选择</button>
@@ -633,8 +649,8 @@ onUnmounted(() => { window.removeEventListener('mouseup', endDrag); window.remov
             <th scope="col" class="emp-col" title="点员工名可选中或取消整行">员工 / 部门</th>
             <th v-for="d in dayColumns" :key="d.date" scope="col" :class="{ weekend: d.weekend, today: d.today }"
                 class="col-head" :aria-current="d.today ? 'date' : undefined" :title="d.date">
-              <button v-if="store.canWrite" type="button" class="heading-button" :disabled="!!busy" @click="toggleColumn(d.date, $event)">{{ d.date.slice(8) }}<small>周{{ d.week }}</small></button>
-              <span v-else class="heading-button">{{ d.date.slice(8) }}<small>周{{ d.week }}</small></span>
+              <button v-if="store.canWrite" type="button" class="heading-button" :disabled="!!busy" @click="toggleColumn(d.date, $event)">{{ d.date.slice(8) }}<small>周{{ d.week }}</small><small v-if="d.calName" class="cal-name" :class="{ statutory: d.statutory }">{{ d.calName }}</small></button>
+              <span v-else class="heading-button">{{ d.date.slice(8) }}<small>周{{ d.week }}</small><small v-if="d.calName" class="cal-name" :class="{ statutory: d.statutory }">{{ d.calName }}</small></span>
             </th>
             <th scope="col" class="total-col">工时合计</th>
           </tr>
@@ -750,6 +766,8 @@ onUnmounted(() => { window.removeEventListener('mouseup', endDrag); window.remov
 .grid thead .emp-col { background: #f5faf8; padding-inline-start: 10px; z-index: 3; }
 .grid .total-col { min-width: 72px; padding: 4px 6px; font-weight: 650; color: #335c52; }
 .grid td.weekend, .grid th.weekend:not(.today) { background-color: #f3f6f7; }
+.cal-name { display: block; color: #b45309; font-size: 10px; line-height: 1.2; }
+.cal-name.statutory { color: #dc2626; font-weight: 700; }
 .grid td.assigned { background-color: color-mix(in srgb, var(--shift-color) 17%, #fff); }
 .grid td.selected { outline: 2px solid var(--accent); outline-offset: -2px; background-color: #d6efe8; }
 .employee-cell { display: flex; gap: 3px; align-items: center; }

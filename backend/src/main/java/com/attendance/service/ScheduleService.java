@@ -15,11 +15,12 @@ public class ScheduleService {
     private final ShiftMapper shiftRepo;
     private final EmployeeMapper employeeRepo;
     private final ShiftService shiftService;
+    private final WorkCalendarService workCalendar;
 
     ScheduleService(ScheduleMapper repo, ShiftMapper shiftRepo, EmployeeMapper employeeRepo,
-                    ShiftService shiftService) {
+                    ShiftService shiftService, WorkCalendarService workCalendar) {
         this.repo = repo; this.shiftRepo = shiftRepo; this.employeeRepo = employeeRepo;
-        this.shiftService = shiftService;
+        this.shiftService = shiftService; this.workCalendar = workCalendar;
     }
 
     @Transactional
@@ -44,7 +45,8 @@ public class ScheduleService {
         }
         List<Schedule> out = new ArrayList<>();
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
-            if (skipWeekend && (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY)) continue;
+            // skipWeekend 语义已升级为「跳过休息日」：放假日和周末跳过，调休上班日不跳（参数名保留兼容旧前端）
+            if (skipWeekend && workCalendar.isRestDay(d)) continue;
             for (Long empId : employeeIds) {
                 Schedule s = repo.findByEmployeeIdAndWorkDate(empId, d).orElseGet(Schedule::new);
                 s.setEmployeeId(empId); s.setWorkDate(d); s.setShiftName(shiftName); s.setShiftId(shiftId);

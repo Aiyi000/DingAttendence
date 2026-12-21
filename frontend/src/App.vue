@@ -9,6 +9,7 @@
         <RouterLink to="/">仪表盘</RouterLink>
         <RouterLink v-if="!store.isEmployee" to="/employees">人员管理</RouterLink>
         <RouterLink v-if="store.isAdmin || store.isHr" to="/attendance-groups">考勤组管理</RouterLink>
+        <RouterLink v-if="store.isAdmin || store.isHr" to="/work-calendar">节假日历</RouterLink>
         <RouterLink v-if="!store.isEmployee" to="/shifts">班次管理</RouterLink>
         <RouterLink to="/scheduling">{{ store.isEmployee ? '我的排班' : '排班管理' }}</RouterLink>
         <RouterLink to="/check">每日核对</RouterLink>

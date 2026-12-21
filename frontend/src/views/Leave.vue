@@ -139,6 +139,7 @@ function openSubmitDialog() {
 }
 function onTypeChange() {
   form.value.subType = subTypeOptionsFor(form.value.type)[0].value
+  loadOvertimeCalendar()
   loadSelfSelect(form.value.type)
   loadPreviewForForm()
 }
@@ -179,10 +180,30 @@ async function openFlowPreview() {
 }
 /** 起止时间变化时自动按时长算小时（保留 1 位小数），之后仍可手动改。 */
 function onRangeChange() {
+  loadOvertimeCalendar()
   const [s, e] = form.value.range || []
   if (!s || !e) return
   const hours = (new Date(e) - new Date(s)) / 3600000
   form.value.durationHours = Math.max(0, Math.round(hours * 10) / 10)
+}
+/* ---------- 加班子类型：后端按节假日历自动判定，前端只读展示 ---------- */
+const overtimeCalendar = ref({})
+const overtimeJudged = computed(() => {
+  const start = form.value.range?.[0]
+  if (!start) return null
+  const date = start.slice(0, 10)
+  const ex = overtimeCalendar.value[date]
+  if (ex?.statutory) return { value: 'HOLIDAY', label: `节假日加班（${ex.name}）` }
+  const rest = ex ? ex.dayType !== 'ADJUSTED_WORKDAY'
+    : [0, 6].includes(new Date(date + 'T00:00:00').getDay())
+  if (rest) return { value: 'WEEKEND', label: ex ? `休息日加班（${ex.name}）` : '周末加班' }
+  return { value: 'WEEKDAY', label: ex ? '工作日加班（调休上班）' : '工作日加班' }
+})
+async function loadOvertimeCalendar() {
+  const start = form.value.range?.[0]
+  if (!start) { overtimeCalendar.value = {}; return }
+  const [y, m] = start.slice(0, 7).split('-').map(Number)
+  overtimeCalendar.value = await api(`/api/work-calendar?year=${y}&month=${m}`).catch(() => ({}))
 }
 async function submit() {
   const f = form.value
@@ -400,7 +421,10 @@ onMounted(() => { loadLeaveTypes(); loadList('mine'); if (showPendingTab.value) 
         </el-select>
       </el-form-item>
       <el-form-item v-if="!fieldHidden('subType')" label="子类型">
-        <el-select v-model="form.subType" :disabled="fieldReadonly('subType')" style="width: 100%" @change="onSubTypeChange">
+        <span v-if="form.type === 'OVERTIME'" class="muted">
+          系统判定：{{ overtimeJudged ? overtimeJudged.label : '选好起止时间后按节假日历自动判定' }}（后端以日历为准）
+        </span>
+        <el-select v-else v-model="form.subType" :disabled="fieldReadonly('subType')" style="width: 100%" @change="onSubTypeChange">
           <el-option v-for="o in subTypeOptionsFor(form.type)" :key="o.value" :value="o.value" :label="o.label" />
         </el-select>
       </el-form-item>

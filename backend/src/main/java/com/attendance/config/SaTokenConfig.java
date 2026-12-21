@@ -93,6 +93,9 @@ public class SaTokenConfig implements WebMvcConfigurer {
             // 自定义考勤组：HR 可新建/编辑（改名、改成员），删除仅 ADMIN（同假期类型口径）。
             if (path.startsWith("/api/attendance-groups")
                     && ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method))) return true;
+            // 节假日历：HR 可新建/编辑例外日期，删除仅 ADMIN（同上口径）。
+            if (path.startsWith("/api/work-calendar")
+                    && ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method))) return true;
             if (path.matches("/api/overtime-conversions/\\d+/decide")
                     && "POST".equalsIgnoreCase(method)) return true;
             throw new ForbiddenException("人事角色仅可查看，不能修改数据");

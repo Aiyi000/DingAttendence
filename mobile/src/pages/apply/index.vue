@@ -14,7 +14,11 @@
       </view>
 
       <text class="field-label">{{ subTypeTitle }}</text>
-      <view class="seg">
+      <!-- 加班子类型由后端按节假日历自动判定，这里只读展示判定结果 -->
+      <view v-if="type === 'OVERTIME'" class="hint-card">
+        <text class="hint-text">系统判定：{{ overtimeJudged.label }}（按开始日期查节假日历，后端为准）</text>
+      </view>
+      <view v-else class="seg">
         <view v-for="(t, i) in subTypes" :key="t.value" class="seg-item" :class="{ active: subTypeIdx === i }" @click="selectSubType(i)">
           <text class="seg-text" :class="{ active: subTypeIdx === i }">{{ t.label }}</text>
         </view>
@@ -124,6 +128,23 @@ const punchTime = ref('09:00')
 const reason = ref('')
 const submitting = ref(false)
 
+// 加班子类型判定（与后端 WorkCalendarService 同口径）：法定日本日 HOLIDAY / 休息日 WEEKEND / 工作日 WEEKDAY
+const overtimeCalendar = ref({})
+const overtimeJudged = computed(() => {
+  const date = startDate.value
+  const ex = overtimeCalendar.value[date]
+  if (ex?.statutory) return { value: 'HOLIDAY', label: `节假日加班（${ex.name}）` }
+  const rest = ex ? ex.dayType !== 'ADJUSTED_WORKDAY'
+    : [0, 6].includes(new Date(date + 'T00:00:00').getDay())
+  if (rest) return { value: 'WEEKEND', label: ex ? `休息日加班（${ex.name}）` : '周末加班' }
+  return { value: 'WEEKDAY', label: ex ? '工作日加班（调休上班）' : '工作日加班' }
+})
+async function loadOvertimeCalendar() {
+  const [y, m] = startDate.value.slice(0, 7).split('-').map(Number)
+  try { overtimeCalendar.value = await api(`/api/work-calendar?year=${y}&month=${m}`) }
+  catch { overtimeCalendar.value = {} }
+}
+
 // 加班转换策略（GET /api/overtime-policies/effective）：null = 未加载或接口失败，不显示提示卡片
 const overtimePolicy = ref(null)
 const overtimeHint = computed(() => {
@@ -131,9 +152,9 @@ const overtimeHint = computed(() => {
   if (!p || !p.mode) return ''
   const prefix = p.source === 'FLOW_OVERRIDE' ? '流程已指定：' : ''
   if (p.mode === 'AUTO_COMP_OFF') {
-    // 倍率按当前选中的加班子类型取：工作日 / 周末 / 节假日
-    const ratio = { WEEKDAY: p.ratioWeekday, WEEKEND: p.ratioWeekend, HOLIDAY: p.ratioHoliday }[subTypes.value[subTypeIdx.value]?.value]
-    const subLabel = subTypes.value[subTypeIdx.value]?.label || '加班'
+    // 倍率按系统判定的加班子类型取：工作日 / 周末 / 节假日
+    const ratio = { WEEKDAY: p.ratioWeekday, WEEKEND: p.ratioWeekend, HOLIDAY: p.ratioHoliday }[overtimeJudged.value.value]
+    const subLabel = overtimeJudged.value.label
     return `${prefix}本组加班默认：自动转调休${ratio ? `（${subLabel} ${ratio} 倍）` : ''}`
   }
   if (p.mode === 'AUTO_WORK_HOURS') return `${prefix}本组加班默认：自动转工时`
@@ -164,7 +185,7 @@ onShow(async () => {
   leaveOptions.value = leaveTypeOptions()
   if (subTypeIdx.value >= leaveOptions.value.length) subTypeIdx.value = 0
   loadSelfSelect()
-  if (type.value === 'OVERTIME') loadOvertimePolicy()
+  if (type.value === 'OVERTIME') { loadOvertimePolicy(); loadOvertimeCalendar() }
 })
 
 async function loadSelfSelect() {
@@ -181,7 +202,7 @@ function selectType(i) {
   if (typeIdx.value === i) return
   typeIdx.value = i
   subTypeIdx.value = 0
-  if (type.value === 'OVERTIME') loadOvertimePolicy()
+  if (type.value === 'OVERTIME') { loadOvertimePolicy(); loadOvertimeCalendar() }
   loadSelfSelect()
 }
 function selectSubType(i) {
@@ -189,7 +210,7 @@ function selectSubType(i) {
   // 请假换子类型可能换流程编码，需重新拉自选节点
   if (type.value === 'LEAVE') loadSelfSelect()
 }
-function onStartDateChange(e) { startDate.value = e.detail.value; calcDuration() }
+function onStartDateChange(e) { startDate.value = e.detail.value; calcDuration(); loadOvertimeCalendar() }
 function onStartTimeChange(e) { startTime.value = e.detail.value; calcDuration() }
 function onEndDateChange(e) { endDate.value = e.detail.value; calcDuration() }
 function onEndTimeChange(e) { endTime.value = e.detail.value; calcDuration() }
@@ -215,7 +236,7 @@ async function submit() {
   }
   const body = {
     type: type.value,
-    subType: subTypes.value[subTypeIdx.value].value,
+    subType: type.value === 'OVERTIME' ? overtimeJudged.value.value : subTypes.value[subTypeIdx.value].value,
     reason: reason.value.trim(),
   }
   if (type.value === 'MAKEUP') {

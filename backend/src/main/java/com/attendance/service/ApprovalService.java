@@ -83,6 +83,7 @@ public class ApprovalService {
     private final FlowAutoNodeExecutor autoNodeExecutor;
     private final DingTalkApprovalHook dingTalkHook;
     private final LeaveTypeService leaveTypeService;
+    private final WorkCalendarService workCalendar;
 
     ApprovalService(ApprovalMapper approvalMapper, EmployeeMapper employeeMapper,
                     UserMapper userMapper, LeaveMapper leaveMapper,
@@ -90,7 +91,8 @@ public class ApprovalService {
                     PermissionService permission, FlowDefinitionService flowService,
                     OperationLogService logService, InsService insService, TaskService taskService,
                     FlowCommentMapper commentMapper, FlowAutoNodeExecutor autoNodeExecutor,
-                    DingTalkApprovalHook dingTalkHook, LeaveTypeService leaveTypeService) {
+                    DingTalkApprovalHook dingTalkHook, LeaveTypeService leaveTypeService,
+                    WorkCalendarService workCalendar) {
         this.approvalMapper = approvalMapper; this.employeeMapper = employeeMapper;
         this.userMapper = userMapper; this.leaveMapper = leaveMapper;
         this.flowQueryMapper = flowQueryMapper; this.holidayService = holidayService;
@@ -98,6 +100,7 @@ public class ApprovalService {
         this.logService = logService; this.insService = insService; this.taskService = taskService;
         this.commentMapper = commentMapper; this.autoNodeExecutor = autoNodeExecutor;
         this.dingTalkHook = dingTalkHook; this.leaveTypeService = leaveTypeService;
+        this.workCalendar = workCalendar;
     }
 
     /** 流程编码：申请类型 -> WarmFlow flowCode。 */
@@ -132,6 +135,18 @@ public class ApprovalService {
         if (!leaveType.isEnabled()) throw new IllegalStateException("假期类型已停用：" + subType);
     }
 
+    /**
+     * 加班子类型不采信客户端：按开始日期查工作日历自动判定
+     * （法定节假日本日 HOLIDAY / 休息日 WEEKEND / 工作日含调休上班日 WEEKDAY）。
+     * 比例是钱和调休额度，不能靠员工自己选；跨天加班按开始日判定。
+     */
+    private String resolveSubType(Approval input) {
+        if ("OVERTIME".equals(input.getType()) && input.getStartTime() != null) {
+            return workCalendar.overtimeSubType(input.getStartTime().toLocalDate());
+        }
+        return input.getSubType();
+    }
+
     /** 提交申请：建 Approval（+ 请假先建 PENDING 的 LeaveRecord），启动 WarmFlow 实例。 */
     @Transactional
     public Approval submit(Approval input) {
@@ -154,7 +169,7 @@ public class ApprovalService {
         approval.setApplicantName(applicant.getName());
         approval.setDeptName(applicant.getDeptName());
         approval.setType(input.getType());
-        approval.setSubType(input.getSubType());
+        approval.setSubType(resolveSubType(input));
         approval.setStartTime(input.getStartTime());
         approval.setEndTime(input.getEndTime());
         approval.setDurationHours(input.getDurationHours());
@@ -240,7 +255,7 @@ public class ApprovalService {
         approval.setApplicantName(applicant.getName());
         approval.setDeptName(applicant.getDeptName());
         approval.setType(input.getType());
-        approval.setSubType(input.getSubType());
+        approval.setSubType(resolveSubType(input));
         approval.setStartTime(input.getStartTime());
         approval.setEndTime(input.getEndTime());
         approval.setDurationHours(input.getDurationHours());
@@ -508,7 +523,7 @@ public class ApprovalService {
         approval.setApplicantName(applicant.getName());
         approval.setDeptName(applicant.getDeptName());
         approval.setType(input.getType());
-        approval.setSubType(input.getSubType());
+        approval.setSubType(resolveSubType(input));
         approval.setStartTime(input.getStartTime());
         approval.setEndTime(input.getEndTime());
         approval.setDurationHours(input.getDurationHours());
@@ -549,6 +564,10 @@ public class ApprovalService {
             throw new ForbiddenException("只有申请人本人可以提交草稿");
         }
         if (!"DRAFT".equals(approval.getStatus())) throw new IllegalStateException("该申请单不是草稿");
+        // 草稿提交时按当前日历重判加班子类型（存草稿后日历可能改过）
+        if ("OVERTIME".equals(approval.getType()) && approval.getStartTime() != null) {
+            approval.setSubType(workCalendar.overtimeSubType(approval.getStartTime().toLocalDate()));
+        }
         String flowCode = approval.getFlowCode();
         checkInitiatorScope(flowCode, me, applicant);
         flowService.validateSelfSelect(flowCode, approval.getSelectedApprovers());

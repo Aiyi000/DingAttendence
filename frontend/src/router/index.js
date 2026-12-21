@@ -16,6 +16,7 @@ import LeaveTypes from '../views/LeaveTypes.vue'
 import OvertimePolicies from '../views/OvertimePolicies.vue'
 import OvertimeConversions from '../views/OvertimeConversions.vue'
 import AttendanceGroups from '../views/AttendanceGroups.vue'
+import WorkCalendar from '../views/WorkCalendar.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -36,6 +37,7 @@ const router = createRouter({
     { path: '/overtime-policies', name: 'OvertimePolicies', component: OvertimePolicies, meta: { requiresAdminOrHr: true } },
     { path: '/overtime-conversions', name: 'OvertimeConversions', component: OvertimeConversions },
     { path: '/attendance-groups', name: 'AttendanceGroups', component: AttendanceGroups, meta: { requiresAdminOrHr: true } },
+    { path: '/work-calendar', name: 'WorkCalendar', component: WorkCalendar, meta: { requiresAdminOrHr: true } },
   ],
 })
 

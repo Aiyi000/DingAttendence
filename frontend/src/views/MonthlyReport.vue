@@ -22,12 +22,24 @@ const summaryRows = computed(() => {
 })
 const weekNames = ['日', '一', '二', '三', '四', '五', '六']
 const weekday = d => weekNames[new Date(d + 'T00:00:00').getDay()]
-const isWeekend = d => { const w = new Date(d + 'T00:00:00').getDay(); return w === 0 || w === 6 }
+const calendar = ref({})  // 节假日历例外日期：date -> {dayType, name, statutory}
+const isWeekendDay = d => { const w = new Date(d + 'T00:00:00').getDay(); return w === 0 || w === 6 }
+/** 休息日判定与后端一致：放假日/公司假休、调休上班日不休、其余看周末。 */
+const isRestDay = d => {
+  const ex = calendar.value[d]
+  if (ex) return ex.dayType !== 'ADJUSTED_WORKDAY'
+  return isWeekendDay(d)
+}
+const calName = d => {
+  const ex = calendar.value[d]
+  return ex ? (ex.dayType === 'ADJUSTED_WORKDAY' ? '调休上班' : ex.name) : ''
+}
 async function load() {
   try {
     rows.value = await api(`/api/reports/monthly?year=${year.value}&month=${month.value}`)
     hours.value = await api(`/api/reports/monthly/employee-hours?year=${year.value}&month=${month.value}`)
     detail.value = await api(`/api/reports/monthly-detail?groupId=${encodeURIComponent(groupId.value)}&year=${year.value}&month=${month.value}`)
+    calendar.value = await api(`/api/work-calendar?year=${year.value}&month=${month.value}`).catch(() => ({}))
     ElMessage.success(`已生成 ${year.value} 年 ${month.value} 月报表：${detail.value.employees.length} 人 × ${detail.value.days.length} 天`)
   } catch (e) { ElMessage.error('加载失败：' + e.message) }
 }
@@ -44,7 +56,7 @@ function detailCellClass({ row, column }) {
   if (!cell) return ''
   if (cell.mismatch) return 'cell-mismatch'
   if (cell.status === 'NORMAL' && cell.reason?.startsWith('请假')) return 'cell-leave'
-  if (isWeekend(date)) return 'cell-weekend'
+  if (isRestDay(date)) return 'cell-weekend'
   return ''
 }
 function cellOf(row, column) {
@@ -57,13 +69,13 @@ function dayCellClass(cell) {
   if (cell.mismatch) return 'day-bad'
   if (cell.status === 'NORMAL' && cell.reason?.startsWith('请假')) return 'day-leave'
   if (cell.status === 'PENDING') return 'day-pending'
-  if (isWeekend(cell.date)) return 'day-weekend'
+  if (isRestDay(cell.date)) return 'day-weekend'
   return ''
 }
 /** 紧凑日格悬停提示：打卡时间、工时与原因。 */
 function dayTitle(cell) {
   if (!cell) return ''
-  const parts = [cell.date + ' 周' + weekday(cell.date), '班次：' + (cell.shiftName || '休')]
+  const parts = [cell.date + ' 周' + weekday(cell.date) + (calName(cell.date) ? '（' + calName(cell.date) + '）' : ''), '班次：' + (cell.shiftName || '休')]
   if (cell.shiftName && cell.shiftName !== '休') {
     parts.push('打卡：' + (cell.checkIn ? cell.checkIn.slice(0, 5) : '--:--') + '–' + (cell.checkOut ? cell.checkOut.slice(0, 5) : '--:--'))
     parts.push('工时：' + cell.actualHours + ' 小时（排班 ' + cell.scheduledHours + ' 小时）')
@@ -174,8 +186,8 @@ onMounted(async () => { await loadGroups(); await load() })
         <el-table-column label="员工" width="110" fixed="left">
           <template #default="{ row }"><b>{{ row.name }}</b><br /><small>{{ row.deptName }}</small></template>
         </el-table-column>
-        <el-table-column v-for="d in detail.days" :key="d" :prop="'day:' + d" width="96" align="center" :class-name="isWeekend(d) ? 'col-weekend' : ''">
-          <template #header>{{ d.slice(8) }}<br /><small>{{ weekday(d) }}</small></template>
+        <el-table-column v-for="d in detail.days" :key="d" :prop="'day:' + d" width="96" align="center" :class-name="isRestDay(d) ? 'col-weekend' : ''">
+          <template #header>{{ d.slice(8) }}<br /><small>{{ weekday(d) }}</small><br v-if="calName(d)" /><small v-if="calName(d)" style="color:#b45309">{{ calName(d) }}</small></template>
           <template #default="{ row, column }">
             <div v-if="cellOf(row, column)" :title="cellOf(row, column).reason || (cellOf(row, column).shiftName === '休' ? '休息' : '正常出勤')">
               <div class="cell-shift">{{ cellOf(row, column).shiftName }}</div>
